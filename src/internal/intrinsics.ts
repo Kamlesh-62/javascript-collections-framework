@@ -60,6 +60,9 @@ export const defineProperty: <T>(target: T, key: PropertyKey, descriptor: Proper
 /** `Math.imul`. @internal */
 export const imul: (a: number, b: number) => number = /*#__PURE__*/ (() => Math.imul)()
 
+/** `Math.trunc`. @internal */
+export const trunc: (value: number) => number = /*#__PURE__*/ (() => Math.trunc)()
+
 /** `Math.random`. @internal */
 export const random: () => number = /*#__PURE__*/ (() => Math.random)()
 

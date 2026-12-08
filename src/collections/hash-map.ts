@@ -21,6 +21,8 @@ import {
 } from '../internal/equality'
 import { readPairs } from '../internal/map-input'
 import { INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
+import { hashSetWith } from './hash-set'
 
 const HASH_MAP_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/HashMap',
@@ -141,6 +143,7 @@ export class HashMap<K, V> implements MapCollection<K, V> {
       throw new TypeError(`HashMap: entries is not iterable (${describeValue(first)})`)
     }
     this.engine = new HashMapEngine<K, V>(this, readEquality<K>(given, 'HashMap'))
+    this.engine.makers = HASH_MAP_MAKERS
     if (pairs !== undefined) {
       for (const pair of pairs) this.engine.setKey(pair[0], pair[1], 'HashMap')
     }
@@ -170,6 +173,7 @@ export class HashMap<K, V> implements MapCollection<K, V> {
     const pairs = readPairs<K, V>(entries, 'HashMap.from')
     const map = new HashMap<K, V>()
     map.engine = new HashMapEngine<K, V>(map, readEquality<K>(options, 'HashMap.from'))
+    map.engine.makers = HASH_MAP_MAKERS
     for (const pair of pairs) map.engine.setKey(pair[0], pair[1], 'HashMap.from')
     return map
   }
@@ -640,6 +644,9 @@ export class HashMap<K, V> implements MapCollection<K, V> {
    * with an equal value; removing it removes the mapping; `add` throws
    * `UnsupportedOperationError`. Each call returns a new view.
    *
+   * Its `union`, `intersection`, `difference` and `symmetricDifference` throw
+   * `UnsupportedOperationError`: use `keySet()` for those.
+   *
    * Time: O(1).
    *
    * @returns A new view.
@@ -856,3 +863,6 @@ export class HashMap<K, V> implements MapCollection<K, V> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/** The makers of the results of the set methods on this map's key and entry views. */
+const HASH_MAP_MAKERS: SetMakers = { hashed: hashSetWith }

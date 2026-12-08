@@ -204,6 +204,29 @@ The same applies to sameness: when the comparator returns `0` for values that `e
 `HashSet` would treat as different (or the other way round), a `TreeSet` and a `HashSet` with
 "the same" members may disagree in `equals`, and their hashes may differ.
 
+## Set methods
+
+The seven native set methods (`union`, `intersection`, `difference`, `symmetricDifference`,
+`isSubsetOf`, `isSupersetOf`, `isDisjointFrom`) work as on a [`HashSet`](sets.md#set-methods). The
+four that build a set return a new `TreeSet` with the same order: the same comparator, or natural
+order. A range view's result holds no range, and a reversed view's result keeps the reversed order.
+
+```ts
+const hours = new TreeSet([9, 12, 17])
+hours.union(new Set([8, 20])) // TreeSet(5) {8, 9, 12, 17, 20}
+hours.headSet(17).intersection(new Set([12, 17])) // TreeSet(1) {12}
+hours.reversed().difference(new Set([12])) // TreeSet(2) {17, 9}
+```
+
+Values from the argument are added as `add` adds them, so a natural-order result throws
+`NullElementError` for `null` and `ClassCastError` for a value it cannot compare, as `add` does.
+If the argument's `has`, `keys` or iterator adds to or removes from the set during the call, the
+call throws `ConcurrentModificationError`.
+
+The result of a reversed natural-order set keeps natural-order rules in reversed order. Its
+`comparator()` returns a function that reverses natural order; a new `TreeSet` given that function
+compares only through it, so it does not reject `null` or mixed kinds as natural order does.
+
 ## Changing a set while iterating
 
 Adding or removing members while a `for…of`, `forEach` or cursor is open — on the set or any of its

@@ -12,7 +12,7 @@ import { requireElement } from '../checks'
 import { ChangeCounter } from '../revision'
 import { AbstractSortedSet, type Bound } from '../skeletons/abstract-sorted-set'
 import { ReversedView, SubSetView } from '../views/tree-set-views'
-import { OrderedTree, TreeNode } from './ordered-tree'
+import { OrderedTree, reversing, TreeNode } from './ordered-tree'
 
 /**
  * A sorted set over a red-black tree.
@@ -25,11 +25,16 @@ export class TreeSetEngine<E> extends AbstractSortedSet<E> {
   /**
    * @param facade - The public set, for identity and callbacks.
    * @param order - The comparator, or `undefined` for natural order.
+   * @param descending - Whether the set walks its tree from the greatest member down: natural order
+   *   reversed, with the natural-order rules kept.
    */
-  constructor(facade: SortedSet<E>, order: Comparator<E> | undefined) {
-    super(new OrderedTree<E>(order, new ChangeCounter()), undefined, undefined, false)
+  constructor(facade: SortedSet<E>, order: Comparator<E> | undefined, descending = false) {
+    super(new OrderedTree<E>(order, new ChangeCounter()), undefined, undefined, descending)
     this.facade = facade
   }
+
+  /** The reversing comparator of a descending set, made once. */
+  private reversing: Comparator<E> | undefined = undefined
 
   get [Symbol.toStringTag](): string {
     return 'TreeSet'
@@ -40,7 +45,9 @@ export class TreeSetEngine<E> extends AbstractSortedSet<E> {
   }
 
   comparator(): Comparator<E> | undefined {
-    return this.tree.order
+    if (!this.descending) return this.tree.order
+    if (this.reversing === undefined) this.reversing = reversing(this.tree.order)
+    return this.reversing
   }
 
   override add(element: E): this {
@@ -74,7 +81,8 @@ export class TreeSetEngine<E> extends AbstractSortedSet<E> {
   }
 
   protected openRange(low: Bound<E> | undefined, high: Bound<E> | undefined): SortedSet<E> {
-    return new SubSetView(this.tree, low, high)
+    const range = new SubSetView(this.tree, low, high)
+    return this.descending ? new ReversedView(range) : range
   }
 
   /**
@@ -110,6 +118,7 @@ export class TreeSetEngine<E> extends AbstractSortedSet<E> {
 
   /** Fills a new, empty set with a copy of `source`'s tree. No comparisons. */
   copyFrom(source: TreeSetEngine<E>): void {
+    this.tree.makers = source.tree.makers
     this.tree.copyFrom(source.tree)
     if (this.tree.count > 0) this.changes.structural()
   }

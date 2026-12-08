@@ -26,6 +26,7 @@ import { MISSING } from '../engines/map-stores'
 import type { HashFunction } from '../equality'
 import { LiveCursor } from '../iteration'
 import type { ChangeCounter } from '../revision'
+import { maker, NO_MEMBER, type SetMakers } from '../set-algebra'
 import { AbstractSet } from './abstract-set'
 
 type SetRecord<E> = LinkedRecord<E, undefined>
@@ -43,6 +44,8 @@ function keyOf<E>(record: SetRecord<E>): E {
 export interface LinkedSetState<E> extends FlatLayout<Set<E>, E, undefined> {
   readonly changes: ChangeCounter
   readonly equality: HashEquality<E>
+  /** The makers of result sets, given by the public class. */
+  makers?: SetMakers | undefined
 }
 
 /**
@@ -117,6 +120,21 @@ export abstract class AbstractLinkedSet<E> extends AbstractSet<E> implements Seq
   private findRecord(value: E, op: Operation): SetRecord<E> | undefined {
     const table = this.table
     return table.find(value, table.probe(value, op), op)
+  }
+
+  newResult(method: string): SequencedSet<E> {
+    return maker(this.state.makers, 'linked', this.errorLabel(method))<E>(this.state.equality)
+  }
+
+  override memberFor(value: E, method: string): E | typeof NO_MEMBER {
+    const element = normalise(value)
+    const flat = this.flatOf()
+    if (flat !== undefined) return flat.has(element) ? element : NO_MEMBER
+    const table = this.table
+    const record = table.plain
+      ? table.findPlain(element)
+      : this.findRecord(element, this.operation(method))
+    return record === undefined ? NO_MEMBER : record.key
   }
 
   protected hasMember(element: E, method: string): boolean {

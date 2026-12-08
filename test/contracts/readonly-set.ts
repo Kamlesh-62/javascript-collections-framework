@@ -8,6 +8,7 @@ import {
   hashCodeSymbol,
   isSetCollection,
   type ReadonlySetCollection,
+  UnsupportedOperationError,
 } from '../../src/index'
 import { ownerOf } from '../support/owner'
 
@@ -112,6 +113,38 @@ export function describeReadonlySet(
     it('prints its members in braces and is recognised by isSetCollection [011 S7-AC1]', () => {
       expect(String(make([1, 'a']))).toBe(`${name}(2) {${printed('1')}, ${printed("'a'")}}`)
       expect(isSetCollection(make())).toBe(true)
+    })
+
+    it('answers the native set methods over its members, as a new set [025 S1-AC5]', () => {
+      const set = make(['a', 'b', 'c'])
+      if (options.member !== undefined) {
+        // An entry view makes no new sets; the three questions still work.
+        for (const method of [
+          'union',
+          'intersection',
+          'difference',
+          'symmetricDifference',
+        ] as const) {
+          expect(() => set[method](new Set()), method).toThrow(UnsupportedOperationError)
+        }
+        expect(set.isSubsetOf(set)).toBe(true)
+        expect(set.isSupersetOf(make(['a']))).toBe(true)
+        expect(set.isDisjointFrom(make(['z']))).toBe(true)
+        return
+      }
+      const like = (...values: string[]) => new Set<unknown>(values.map(probe))
+      const result = (value: unknown) => members(value as Iterable<unknown>)
+      expect(result(set.union(like('b', 'd')))).toEqual(order(['a', 'b', 'c', 'd']))
+      expect(result(set.intersection(like('b', 'd')))).toEqual(['b'])
+      expect(result(set.difference(like('b', 'd')))).toEqual(order(['a', 'c']))
+      expect(result(set.symmetricDifference(like('b', 'd')))).toEqual(order(['a', 'c', 'd']))
+      expect(set.isSubsetOf(like('a', 'b'))).toBe(false)
+      expect(set.isSupersetOf(like('a', 'c'))).toBe(true)
+      expect(set.isDisjointFrom(like('z'))).toBe(true)
+      expect(set.isDisjointFrom(like('c'))).toBe(false)
+      const fresh = set.union(like())
+      expect(fresh).not.toBe(set)
+      expect(isSetCollection(fresh)).toBe(true)
     })
   })
 }

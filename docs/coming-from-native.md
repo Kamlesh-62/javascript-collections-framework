@@ -59,6 +59,10 @@ const tags = new HashSet<string>(['a', 'b'])
 tags.has('a') // true
 ```
 
+Every library set has the native set methods (`union`, `intersection`, `difference`,
+`symmetricDifference`, `isSubsetOf`, `isSupersetOf`, `isDisjointFrom`), with the same steps and
+results, also on runtimes where `Set` lacks them; `tags.union(new Set(['c']))` is a new `HashSet`.
+
 **Complexity:** the same: `get`, `set`, `has` and `delete` are O(1) on average in both. With
 `key`, each operation also calls the `key` function once.
 

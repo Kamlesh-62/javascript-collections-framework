@@ -248,6 +248,13 @@ declare class HashSet<E> implements SetCollection<E> {
     [Symbol.iterator](): IterableIterator<E>;
     cursor(): Cursor<E>;
     toArray(): E[];
+    union(other: ReadonlySetLike<E>): HashSet<E>;
+    intersection(other: ReadonlySetLike<E>): HashSet<E>;
+    difference(other: ReadonlySetLike<E>): HashSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): HashSet<E>;
+    isSubsetOf(other: ReadonlySetLike<E>): boolean;
+    isSupersetOf(other: ReadonlySetLike<E>): boolean;
+    isDisjointFrom(other: ReadonlySetLike<E>): boolean;
     copy(): HashSet<E>;
     equals(other: unknown): boolean;
     [equalsSymbol](other: unknown): boolean;
@@ -401,6 +408,13 @@ declare class LinkedHashSet<E> implements SequencedSet<E> {
     [Symbol.iterator](): IterableIterator<E>;
     cursor(): Cursor<E>;
     toArray(): E[];
+    union(other: ReadonlySetLike<E>): LinkedHashSet<E>;
+    intersection(other: ReadonlySetLike<E>): LinkedHashSet<E>;
+    difference(other: ReadonlySetLike<E>): LinkedHashSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): LinkedHashSet<E>;
+    isSubsetOf(other: ReadonlySetLike<E>): boolean;
+    isSupersetOf(other: ReadonlySetLike<E>): boolean;
+    isDisjointFrom(other: ReadonlySetLike<E>): boolean;
     copy(): LinkedHashSet<E>;
     equals(other: unknown): boolean;
     [equalsSymbol](other: unknown): boolean;
@@ -663,6 +677,10 @@ interface ReadonlySequencedMap<K, V> extends ReadonlyMapCollection<K, V> {
 interface ReadonlySequencedSet<E> extends ReadonlySetCollection<E>, ReadonlySequencedCollection<E> {
     reversed(): ReadonlySequencedSet<E>;
     forEach(action: (element: E, same: E, set: ReadonlySetCollection<E>) => void, thisArg?: unknown): void;
+    union(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>;
+    intersection(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>;
+    difference(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>;
 }
 interface ReadonlySetCollection<E> extends ReadonlyCollection<E> {
     keys(): IterableIterator<E>;
@@ -672,6 +690,18 @@ interface ReadonlySetCollection<E> extends ReadonlyCollection<E> {
         E
     ]>;
     forEach(action: (element: E, same: E, set: ReadonlySetCollection<E>) => void, thisArg?: unknown): void;
+    union(other: ReadonlySetLike<E>): ReadonlySetCollection<E>;
+    intersection(other: ReadonlySetLike<E>): ReadonlySetCollection<E>;
+    difference(other: ReadonlySetLike<E>): ReadonlySetCollection<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): ReadonlySetCollection<E>;
+    isSubsetOf(other: ReadonlySetLike<E>): boolean;
+    isSupersetOf(other: ReadonlySetLike<E>): boolean;
+    isDisjointFrom(other: ReadonlySetLike<E>): boolean;
+}
+interface ReadonlySetLike<E> {
+    readonly size: number;
+    has(value: E): boolean;
+    keys(): Iterator<E>;
 }
 interface ReadonlySortedMap<K, V> extends ReadonlySequencedMap<K, V> {
     readonly size: number;
@@ -720,6 +750,10 @@ interface ReadonlySortedSet<E> extends ReadonlySequencedSet<E> {
     headSet(to: E, options?: BoundOptions | null): ReadonlySortedSet<E>;
     tailSet(from: E, options?: BoundOptions | null): ReadonlySortedSet<E>;
     reversed(): ReadonlySortedSet<E>;
+    union(other: ReadonlySetLike<E>): ReadonlySortedSet<E>;
+    intersection(other: ReadonlySetLike<E>): ReadonlySortedSet<E>;
+    difference(other: ReadonlySetLike<E>): ReadonlySortedSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): ReadonlySortedSet<E>;
 }
 declare const SEQUENCED_COLLECTION_BRAND: unique symbol;
 declare const SEQUENCED_MAP_BRAND: unique symbol;
@@ -749,9 +783,17 @@ interface SequencedSet<E> extends SetCollection<E>, SequencedCollection<E>, Read
     addLast(element: E): this;
     reversed(): SequencedSet<E>;
     forEach(action: (element: E, same: E, set: SetCollection<E>) => void, thisArg?: unknown): void;
+    union(other: ReadonlySetLike<E>): SequencedSet<E>;
+    intersection(other: ReadonlySetLike<E>): SequencedSet<E>;
+    difference(other: ReadonlySetLike<E>): SequencedSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): SequencedSet<E>;
 }
 interface SetCollection<E> extends Collection<E>, ReadonlySetCollection<E> {
     forEach(action: (element: E, same: E, set: SetCollection<E>) => void, thisArg?: unknown): void;
+    union(other: ReadonlySetLike<E>): SetCollection<E>;
+    intersection(other: ReadonlySetLike<E>): SetCollection<E>;
+    difference(other: ReadonlySetLike<E>): SetCollection<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): SetCollection<E>;
 }
 interface SortedMap<K, V> extends SequencedMap<K, V>, ReadonlySortedMap<K, V> {
     [Symbol.iterator](): IterableIterator<[
@@ -779,6 +821,10 @@ interface SortedSet<E> extends SequencedSet<E>, ReadonlySortedSet<E> {
     headSet(to: E, options?: BoundOptions | null): SortedSet<E>;
     tailSet(from: E, options?: BoundOptions | null): SortedSet<E>;
     reversed(): SortedSet<E>;
+    union(other: ReadonlySetLike<E>): SortedSet<E>;
+    intersection(other: ReadonlySetLike<E>): SortedSet<E>;
+    difference(other: ReadonlySetLike<E>): SortedSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): SortedSet<E>;
 }
 interface SubSetOptions {
     fromInclusive?: boolean | undefined;
@@ -924,6 +970,13 @@ declare class TreeSet<E> implements SortedSet<E> {
     [Symbol.iterator](): IterableIterator<E>;
     cursor(): Cursor<E>;
     toArray(): E[];
+    union(other: ReadonlySetLike<E>): TreeSet<E>;
+    intersection(other: ReadonlySetLike<E>): TreeSet<E>;
+    difference(other: ReadonlySetLike<E>): TreeSet<E>;
+    symmetricDifference(other: ReadonlySetLike<E>): TreeSet<E>;
+    isSubsetOf(other: ReadonlySetLike<E>): boolean;
+    isSupersetOf(other: ReadonlySetLike<E>): boolean;
+    isDisjointFrom(other: ReadonlySetLike<E>): boolean;
     copy(): TreeSet<E>;
     equals(other: unknown): boolean;
     [equalsSymbol](other: unknown): boolean;
@@ -1000,4 +1053,4 @@ declare function unmodifiableSortedMap<K, V>(map: ReadonlySortedMap<K, V>): Read
 declare function unmodifiableSortedSet<E>(set: ReadonlySortedSet<E>): ReadonlySortedSet<E>;
 declare const valueEquivalence: Equivalence<unknown>;
 export { ArrayDeque, ArrayList, ClassCastError, ConcurrentModificationError, HashMap, HashSet, IllegalArgumentError, IllegalStateError, IndexOutOfBoundsError, LinkedHashMap, LinkedHashSet, LinkedList, NoSuchElementError, NullElementError, PriorityQueue, TreeMap, TreeSet, UnsupportedOperationError, asList, binarySearch, compareSymbol, comparing, copyOfList, copyOfMap, copyOfSet, disjoint, equals, equalsSymbol, fill, frequency, hashCode, hashCodeSymbol, indexOfSubList, isCollection, isDeque, isList, isMapCollection, isQueue, isSequencedCollection, isSetCollection, isSortedMap, isSortedSet, lastIndexOfSubList, listOf, mapOf, max, min, naturalOrder, newSetFromMap, nullsFirst, nullsLast, reverse, reverseOrder, rotate, sameValueZeroEquivalence, setOf, shuffle, sortedIndex, swap, thenComparing, unmodifiableCollection, unmodifiableList, unmodifiableMap, unmodifiableSequencedCollection, unmodifiableSequencedMap, unmodifiableSequencedSet, unmodifiableSet, unmodifiableSortedMap, unmodifiableSortedSet, valueEquivalence };
-export type { BoundOptions, Collection, Comparable, Comparator, Cursor, Deque, Equatable, Equivalence, HashFunction, HashMapOptions, HashSetOptions, KeyOf, LinkedHashMapOptions, LinkedHashSetOptions, LinkedListNode, List, ListCursor, MapCollection, MapEntry, PriorityQueueOptions, Queue, ReadonlyCollection, ReadonlyDeque, ReadonlyList, ReadonlyMapCollection, ReadonlyQueue, ReadonlySequencedCollection, ReadonlySequencedMap, ReadonlySequencedSet, ReadonlySetCollection, ReadonlySortedMap, ReadonlySortedSet, SequencedCollection, SequencedMap, SequencedSet, SetCollection, SortedMap, SortedSet, SubSetOptions, TreeMapOptions, TreeSetOptions };
+export type { BoundOptions, Collection, Comparable, Comparator, Cursor, Deque, Equatable, Equivalence, HashFunction, HashMapOptions, HashSetOptions, KeyOf, LinkedHashMapOptions, LinkedHashSetOptions, LinkedListNode, List, ListCursor, MapCollection, MapEntry, PriorityQueueOptions, Queue, ReadonlyCollection, ReadonlyDeque, ReadonlyList, ReadonlyMapCollection, ReadonlyQueue, ReadonlySequencedCollection, ReadonlySequencedMap, ReadonlySequencedSet, ReadonlySetCollection, ReadonlySetLike, ReadonlySortedMap, ReadonlySortedSet, SequencedCollection, SequencedMap, SequencedSet, SetCollection, SortedMap, SortedSet, SubSetOptions, TreeMapOptions, TreeSetOptions };

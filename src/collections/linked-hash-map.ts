@@ -26,6 +26,8 @@ import {
 } from '../internal/equality'
 import { readPairs } from '../internal/map-input'
 import { INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
+import { linkedHashSetWith } from './linked-hash-set'
 
 const LINKED_HASH_MAP_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/LinkedHashMap',
@@ -235,6 +237,7 @@ export class LinkedHashMap<K, V> implements SequencedMap<K, V> {
       throw new TypeError(`LinkedHashMap: entries is not iterable (${describeValue(first)})`)
     }
     this.engine = new LinkedHashMapEngine<K, V>(this, readSettings<K, V>(given, 'LinkedHashMap'))
+    this.engine.state.makers = LINKED_MAP_MAKERS
     if (pairs !== undefined) this.engine.build(pairs, 'LinkedHashMap')
   }
 
@@ -265,6 +268,7 @@ export class LinkedHashMap<K, V> implements SequencedMap<K, V> {
     const settings = readSettings<K, V>(options, 'LinkedHashMap.from')
     const map = new LinkedHashMap<K, V>()
     map.engine = new LinkedHashMapEngine<K, V>(map, settings)
+    map.engine.state.makers = LINKED_MAP_MAKERS
     map.engine.build(pairs, 'LinkedHashMap.from')
     return map
   }
@@ -892,6 +896,9 @@ export class LinkedHashMap<K, V> implements SequencedMap<K, V> {
    * entry is a member when its key is present with an equal value; removing it removes the
    * mapping; adding throws `UnsupportedOperationError`. Each call returns a new view.
    *
+   * Its `union`, `intersection`, `difference` and `symmetricDifference` throw
+   * `UnsupportedOperationError`: use `keySet()` for those.
+   *
    * Time: O(1). A call through the view other than `size`, `isEmpty` and `has` (in access order
    * without `key` or `equivalence`, other than `size` and `isEmpty`) needs linked order: the first
    * such call on the map costs O(n), once, and the view's ends cost what the map's cost, amortised.
@@ -1040,6 +1047,7 @@ export class LinkedHashMap<K, V> implements SequencedMap<K, V> {
   copy(): LinkedHashMap<K, V> {
     const map = new LinkedHashMap<K, V>()
     map.engine = this.engine.copy(map)
+    map.engine.state.makers = LINKED_MAP_MAKERS
     return map
   }
 
@@ -1121,3 +1129,6 @@ export class LinkedHashMap<K, V> implements SequencedMap<K, V> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/** The makers of the results of the set methods on this map's key and entry views. */
+const LINKED_MAP_MAKERS: SetMakers = { linked: linkedHashSetWith }

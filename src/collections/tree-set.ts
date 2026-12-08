@@ -6,7 +6,7 @@
 
 import type { Comparator } from '../functions/comparators'
 import type { Cursor } from '../interfaces/collection'
-import type { SetCollection } from '../interfaces/set'
+import type { ReadonlySetLike, SetCollection } from '../interfaces/set'
 import type { BoundOptions, SortedSet, SubSetOptions } from '../interfaces/sorted-set'
 import {
   brandedHasInstance,
@@ -19,6 +19,7 @@ import { notIterable, readComparator, requireOptions } from '../internal/compara
 import { TreeSetEngine } from '../internal/engines/tree-set-engine'
 import { equalsSymbol, type HashFunction, hashCodeSymbol } from '../internal/equality'
 import { COLLECTION_BRAND, INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
 
 const TREE_SET_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/TreeSet',
@@ -166,6 +167,7 @@ export class TreeSet<E> implements SortedSet<E> {
       settings = options
     }
     this.engine = new TreeSetEngine<E>(this, readComparator<E>(settings, 'TreeSet'))
+    this.engine.tree.makers = TREE_SET_MAKERS
     if (elements !== undefined) this.engine.build(readElements(elements), 'TreeSet')
   }
 
@@ -280,6 +282,10 @@ export class TreeSet<E> implements SortedSet<E> {
 
   /**
    * Returns the comparator given at construction, or `undefined` when the set uses natural order.
+   * A set made by a set method of a reversed natural-order set keeps natural order reversed: it
+   * returns a function that reverses natural order, while the set itself still rejects `null` and
+   * values it cannot compare, as natural order does. A new set given that function compares only
+   * through it.
    *
    * Time: O(1).
    *
@@ -930,6 +936,172 @@ export class TreeSet<E> implements SortedSet<E> {
   }
 
   /**
+   * Returns a new `TreeSet` with the same comparator holding this set's members, then each value of `other`
+   * that is not already a member, as native `Set.prototype.union` does.
+   *
+   * Time: O((n + m) log(n + m)), plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws NullElementError when, in natural order, a value of `other` is `null` or `undefined`.
+   * @throws ClassCastError when, in natural order, a value of `other` cannot be compared.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([3, 1]).union(new Set([2])) // TreeSet(3) {1, 2, 3}
+   * ```
+   */
+  union(other: ReadonlySetLike<E>): TreeSet<E> {
+    return this.engine.union(other) as TreeSet<E>
+  }
+
+  /**
+   * Returns a new `TreeSet` holding the members of this set that `other` has, as native
+   * `Set.prototype.intersection` does: when this set is larger, the values of `other` are walked
+   * and this set's own equal member is stored.
+   *
+   * Time: O(min(n, m) log n), plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2, 3]).intersection(new Set([3, 2, 9])) // TreeSet(2) {2, 3}
+   * ```
+   */
+  intersection(other: ReadonlySetLike<E>): TreeSet<E> {
+    return this.engine.intersection(other) as TreeSet<E>
+  }
+
+  /**
+   * Returns a new `TreeSet` holding the members of this set that `other` does not have, as native
+   * `Set.prototype.difference` does.
+   *
+   * Time: O((n + m) log n), plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2, 3]).difference(new Set([2])) // TreeSet(2) {1, 3}
+   * ```
+   */
+  difference(other: ReadonlySetLike<E>): TreeSet<E> {
+    return this.engine.difference(other) as TreeSet<E>
+  }
+
+  /**
+   * Returns a new `TreeSet` holding the values in exactly one of this set and `other`, as native
+   * `Set.prototype.symmetricDifference` does.
+   *
+   * Time: O((n + m) log(n + m)), plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws NullElementError when, in natural order, a value of `other` is `null` or `undefined`.
+   * @throws ClassCastError when, in natural order, a value of `other` cannot be compared.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2]).symmetricDifference(new Set([3, 2])) // TreeSet(2) {1, 3}
+   * ```
+   */
+  symmetricDifference(other: ReadonlySetLike<E>): TreeSet<E> {
+    return this.engine.symmetricDifference(other) as TreeSet<E>
+  }
+
+  /**
+   * Returns whether `other` has every member of this set, as native `Set.prototype.isSubsetOf`
+   * does; `false` at once when this set is larger.
+   *
+   * Time: O(n) plus the calls to `other.has`, with n the size at the start of the call plus members added during it; stops at the first member `other` lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every member is in `other`.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2]).isSubsetOf(new Set([1, 2, 3])) // true
+   * ```
+   */
+  isSubsetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSubsetOf(other)
+  }
+
+  /**
+   * Returns whether this set has every value of `other`, as native `Set.prototype.isSupersetOf`
+   * does; `false` at once when this set is smaller.
+   *
+   * Time: O(m log n), plus the calls to `other`; stops at the first value this set lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every value of `other` is a member.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2, 3]).isSupersetOf(new Set([1, 3])) // true
+   * ```
+   */
+  isSupersetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSupersetOf(other)
+  }
+
+  /**
+   * Returns whether this set and `other` share no value, as native `Set.prototype.isDisjointFrom`
+   * does.
+   *
+   * Time: O(min(n, m) log n), plus the calls to `other`; stops at the first shared value.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when no value is in both.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   * @throws ConcurrentModificationError when a call to `other` adds or removes members of this set.
+   *
+   * @example
+   * ```ts
+   * new TreeSet([1, 2]).isDisjointFrom(new Set([3])) // true
+   * ```
+   */
+  isDisjointFrom(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isDisjointFrom(other)
+  }
+
+  /**
    * Returns a new `TreeSet` with the same members and the same comparator, independent of this
    * one (the members themselves are not copied). The comparator is not called.
    *
@@ -944,8 +1116,9 @@ export class TreeSet<E> implements SortedSet<E> {
    * ```
    */
   copy(): TreeSet<E> {
-    const copy = new TreeSet<E>(null, { comparator: this.engine.comparator() })
-    copy.engine.copyFrom(this.engine)
+    const engine = this.engine
+    const copy = sortedSetWith<E>(engine.tree.order, engine.descending)
+    copy.engine.copyFrom(engine)
     return copy
   }
 
@@ -1026,3 +1199,25 @@ export class TreeSet<E> implements SortedSet<E> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/**
+ * Returns a new, empty `TreeSet` ordered by `order` (natural order when `undefined`); with
+ * `descendingNatural`, natural order walked from the greatest member down, keeping the
+ * natural-order rules. The result kind of the set methods on sorted sets and sorted map key sets.
+ *
+ * @internal
+ */
+export function sortedSetWith<E>(
+  order: Comparator<E> | undefined,
+  descendingNatural: boolean,
+): TreeSet<E> {
+  const set = new TreeSet<E>(null, { comparator: order })
+  if (descendingNatural) {
+    const engine = new TreeSetEngine<E>(set, undefined, true)
+    engine.tree.makers = TREE_SET_MAKERS
+    ;(set as unknown as { engine: TreeSetEngine<E> }).engine = engine
+  }
+  return set
+}
+
+const TREE_SET_MAKERS: SetMakers = { sorted: sortedSetWith }

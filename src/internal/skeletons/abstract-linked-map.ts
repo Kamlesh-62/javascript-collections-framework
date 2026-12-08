@@ -58,6 +58,7 @@ import { apply } from '../intrinsics'
 import { LiveCursor } from '../iteration'
 import { readPairs } from '../map-input'
 import type { ChangeCounter } from '../revision'
+import type { SetMakers } from '../set-algebra'
 import {
   LinkedHashMapEntrySet,
   LinkedHashMapKeySet,
@@ -92,6 +93,8 @@ export interface LinkedMapState<K, V> extends FlatLayout<Map<K, V>, K, V> {
   readonly queue: EvictionQueue<K, V> | undefined
   /** The slotted layout of an access-ordered map; `undefined` once the table is made. */
   slots: AccessSlots<K, V> | undefined
+  /** The makers of result sets for the key and entry views, given by the public class. */
+  makers?: SetMakers | undefined
 }
 
 /**

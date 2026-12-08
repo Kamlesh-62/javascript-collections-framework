@@ -16,6 +16,7 @@ import { apply } from '../intrinsics'
 import { LiveCursor, MappedLiveIterator, NativeMapIterator } from '../iteration'
 import { deriveKey } from '../key'
 import { readPairs } from '../map-input'
+import type { SetMakers } from '../set-algebra'
 import { AbstractMap } from '../skeletons/abstract-map'
 import { MapEntryHandle } from '../views/map-entry'
 import { HashMapEntrySet, HashMapKeySet, HashMapValues } from '../views/map-views'
@@ -34,7 +35,10 @@ type Reached<V> = readonly [unknown, V]
 export class HashMapEngine<K, V> extends AbstractMap<K, V> {
   readonly store: MapStore<K, V>
   private readonly facade: MapCollection<K, V>
-  private readonly equality: HashEquality<K>
+  /** How keys are compared. */
+  readonly equality: HashEquality<K>
+  /** The makers of result sets for the key and entry views, given by the public class. */
+  makers: SetMakers | undefined = undefined
   /**
    * The store's native `Map` when no user code runs on a lookup (the default SameValueZero map):
    * reads and writes then call it directly, with no `Operation` and one call where one suffices.
@@ -491,6 +495,8 @@ export class HashMapEngine<K, V> extends AbstractMap<K, V> {
 
   /** A new engine for `facade` with the same equality and the same stored keys and hashes. */
   copy(facade: MapCollection<K, V>): HashMapEngine<K, V> {
-    return new HashMapEngine(facade, this.equality, this.store.copy())
+    const engine = new HashMapEngine(facade, this.equality, this.store.copy())
+    engine.makers = this.makers
+    return engine
   }
 }

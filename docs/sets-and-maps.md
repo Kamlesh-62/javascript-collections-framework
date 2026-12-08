@@ -110,6 +110,25 @@ const lower = new HashSet(['A'], { key: (s: string) => s.toLowerCase() })
 new Set(['a']).isSubsetOf(lower) // true
 ```
 
+Every library set also has these seven methods itself, also on runtimes where `Set` lacks them
+(see [sets](sets.md#set-methods)). The result of `union`, `intersection`, `difference` and
+`symmetricDifference` is a new, mutable set:
+
+| Called on                                                    | Returns                                          |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `HashSet`, `LinkedHashSet`, `TreeSet`                        | the same class, with the same options            |
+| a `LinkedHashSet`'s reversed view                            | `LinkedHashSet`                                  |
+| a `TreeSet` range or reversed view, a `TreeMap`'s `keySet()` | `TreeSet` with the same order and no range       |
+| a `HashMap`'s or `LinkedHashMap`'s `keySet()`                | `HashSet` or `LinkedHashSet`, with no size limit |
+| `newSetFromMap(map)`                                         | what `map.keySet()` returns                      |
+| an [immutable set](immutable.md)                             | an immutable set                                 |
+| an [unmodifiable view](unmodifiable.md)                      | what the set behind it returns                   |
+| a map's `entrySet()`                                         | throws `UnsupportedOperationError`               |
+
+A map's entry set holds live entries of the map, so it makes no new sets from them: work on
+`keySet()` instead, or compare the maps with `equals`. `isSubsetOf`, `isSupersetOf` and
+`isDisjointFrom` work on entry sets as on any set.
+
 Library sets and maps are iterable, so `new Set(set)` and `new Map(map)` copy them in their
 iteration order; and every library set and map can be built from a native `Set` or `Map` (hash and
 linked collections keep the native order). The output of `Map.groupBy` can be passed straight to

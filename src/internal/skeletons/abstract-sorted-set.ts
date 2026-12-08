@@ -19,6 +19,7 @@ import {
   ABSENT,
   type OrderedTree,
   predecessor,
+  reversing,
   successor,
   TreeCursor,
   TreeIterator,
@@ -26,6 +27,7 @@ import {
 } from '../engines/ordered-tree'
 import type { HashFunction } from '../equality'
 import { apply } from '../intrinsics'
+import { maker, NO_MEMBER } from '../set-algebra'
 import { AbstractSet } from './abstract-set'
 
 /**
@@ -242,6 +244,22 @@ export abstract class AbstractSortedSet<E> extends AbstractSet<E> implements Sor
 
   protected hasMember(element: E, method: string): boolean {
     return this.lookup(element, `${this.className}.${method}`, this.changes.structure) !== null
+  }
+
+  /**
+   * A new, empty `TreeSet` ordered as this set is, with no range: natural order walked downwards
+   * keeps the natural-order rules.
+   */
+  newResult(method: string): SortedSet<E> {
+    const sorted = maker(this.tree.makers, 'sorted', this.errorLabel(method))
+    const order = this.tree.order
+    if (!this.descending) return sorted<E>(order, false)
+    return order === undefined ? sorted<E>(undefined, true) : sorted<E>(reversing(order), false)
+  }
+
+  override memberFor(value: E, method: string): E | typeof NO_MEMBER {
+    const node = this.lookup(value, `${this.className}.${method}`, this.changes.structure)
+    return node === null ? NO_MEMBER : node.value
   }
 
   getFirst(): E {

@@ -1,12 +1,22 @@
 // The skeleton every set extends: live iteration, `{}` brackets, the native `Set` reading methods,
 // and equality and hashing by members, whatever the insertion order.
 
-import type { SetCollection } from '../../interfaces/set'
+import type { ReadonlySetLike, SetCollection } from '../../interfaces/set'
 import { isBranded, SET_COLLECTION_BRAND } from '../brand'
 import { createGuard, rememberEqual } from '../cycle'
 import { type HashFunction, hashCodeSymbol } from '../equality'
 import { apply } from '../intrinsics'
 import { MappedLiveIterator } from '../iteration'
+import {
+  NO_MEMBER,
+  setDifference,
+  setIntersection,
+  setIsDisjointFrom,
+  setIsSubsetOf,
+  setIsSupersetOf,
+  setSymmetricDifference,
+  setUnion,
+} from '../set-algebra'
 import { AbstractCollection } from './abstract-collection'
 
 // One guard per operation, so a member's own code can compare or hash a set mid-operation.
@@ -21,8 +31,10 @@ function pair<E>(element: E): [E, E] {
  * Base class of every set.
  *
  * Subclasses implement `size`, `[Symbol.iterator]`, `add`, `cursor`, `[Symbol.toStringTag]`,
- * `owner`, `hasMember` (membership naming the calling method in errors) and `memberHashes` (the
- * order-independent sum of the members' hashes).
+ * `owner`, `hasMember` (membership naming the calling method in errors), `memberHashes` (the
+ * order-independent sum of the members' hashes) and `newResult` (an empty set of the kind the
+ * set methods return). Sets whose equality can match a value other than the stored member
+ * override `memberFor`.
  *
  * @internal
  */
@@ -102,5 +114,51 @@ export abstract class AbstractSet<E> extends AbstractCollection<E> implements Se
       () => 0,
       () => this.memberHashes(hash),
     )
+  }
+
+  // ── The set methods (native names and steps) ──
+
+  /** A new, empty, mutable set of the kind `union` and the other set methods return. */
+  abstract newResult(method: string): SetCollection<E>
+
+  /**
+   * The stored member equal to `value`, or `NO_MEMBER`. By default `value` itself, which is right
+   * for sets that compare with SameValueZero.
+   */
+  memberFor(value: E, method: string): E | typeof NO_MEMBER {
+    return this.hasMember(value, method) ? value : NO_MEMBER
+  }
+
+  /** The structure count of a fail-fast set, `-1` for a set that iterates live. */
+  structureMark(): number {
+    return this.iterationMode === 'fail-fast' ? this.changes.structure : -1
+  }
+
+  union(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return setUnion<E>(this, other) as ReturnType<this['newResult']>
+  }
+
+  intersection(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return setIntersection<E>(this, other) as ReturnType<this['newResult']>
+  }
+
+  difference(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return setDifference<E>(this, other) as ReturnType<this['newResult']>
+  }
+
+  symmetricDifference(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return setSymmetricDifference<E>(this, other) as ReturnType<this['newResult']>
+  }
+
+  isSubsetOf(other: ReadonlySetLike<E>): boolean {
+    return setIsSubsetOf<E>(this, other)
+  }
+
+  isSupersetOf(other: ReadonlySetLike<E>): boolean {
+    return setIsSupersetOf<E>(this, other)
+  }
+
+  isDisjointFrom(other: ReadonlySetLike<E>): boolean {
+    return setIsDisjointFrom<E>(this, other)
   }
 }

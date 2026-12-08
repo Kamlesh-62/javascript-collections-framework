@@ -6,14 +6,14 @@
 
 import type { Cursor } from '../interfaces/collection'
 import type { SequencedSet } from '../interfaces/sequenced-set'
-import type { SetCollection } from '../interfaces/set'
+import type { ReadonlySetLike, SetCollection } from '../interfaces/set'
 import {
   brandedHasInstance,
   SEQUENCED_COLLECTION_BRAND,
   SET_COLLECTION_BRAND,
 } from '../internal/brand'
 import { describeValue, isIterable } from '../internal/checks'
-import { readEquality, readSetArguments } from '../internal/engines/hash-support'
+import { type HashEquality, readEquality, readSetArguments } from '../internal/engines/hash-support'
 import { LinkedHashSetEngine } from '../internal/engines/linked-hash-set-engine'
 import {
   type Equivalence,
@@ -23,6 +23,7 @@ import {
   type KeyOf,
 } from '../internal/equality'
 import { COLLECTION_BRAND, INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
 
 const LINKED_HASH_SET_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/LinkedHashSet',
@@ -136,6 +137,7 @@ export class LinkedHashSet<E> implements SequencedSet<E> {
   ) {
     const { elements, equality } = readSetArguments<E>(elementsOrOptions, options, 'LinkedHashSet')
     this.engine = new LinkedHashSetEngine<E>(this, equality)
+    this.engine.state.makers = LINKED_SET_MAKERS
     if (elements !== undefined) this.engine.addInitial(elements, 'LinkedHashSet')
   }
 
@@ -167,6 +169,7 @@ export class LinkedHashSet<E> implements SequencedSet<E> {
     }
     const set = new LinkedHashSet<T>()
     set.engine = new LinkedHashSetEngine<T>(set, readEquality<T>(options, 'LinkedHashSet.from'))
+    set.engine.state.makers = LINKED_SET_MAKERS
     set.engine.addInitial(elements, 'LinkedHashSet.from')
     return set
   }
@@ -688,6 +691,161 @@ export class LinkedHashSet<E> implements SequencedSet<E> {
   }
 
   /**
+   * Returns a new `LinkedHashSet` with the same equality holding this set's members, then each value of `other`
+   * that is not already a member, as native `Set.prototype.union` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([2, 1]).union(new Set([3, 2])) // LinkedHashSet(3) {2, 1, 3}
+   * ```
+   */
+  union(other: ReadonlySetLike<E>): LinkedHashSet<E> {
+    return this.engine.union(other) as LinkedHashSet<E>
+  }
+
+  /**
+   * Returns a new `LinkedHashSet` holding the members of this set that `other` has, as native
+   * `Set.prototype.intersection` does: when this set is larger, the values of `other` are walked
+   * and this set's own equal member is stored.
+   *
+   * Time: O(min(n, m)) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([3, 2, 1]).intersection(new Set([1, 3])) // LinkedHashSet(2) {1, 3}
+   * ```
+   */
+  intersection(other: ReadonlySetLike<E>): LinkedHashSet<E> {
+    return this.engine.intersection(other) as LinkedHashSet<E>
+  }
+
+  /**
+   * Returns a new `LinkedHashSet` holding the members of this set that `other` does not have, as native
+   * `Set.prototype.difference` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([3, 2, 1]).difference(new Set([2])) // LinkedHashSet(2) {3, 1}
+   * ```
+   */
+  difference(other: ReadonlySetLike<E>): LinkedHashSet<E> {
+    return this.engine.difference(other) as LinkedHashSet<E>
+  }
+
+  /**
+   * Returns a new `LinkedHashSet` holding the values in exactly one of this set and `other`, as native
+   * `Set.prototype.symmetricDifference` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([1, 2]).symmetricDifference(new Set([3, 2])) // LinkedHashSet(2) {1, 3}
+   * ```
+   */
+  symmetricDifference(other: ReadonlySetLike<E>): LinkedHashSet<E> {
+    return this.engine.symmetricDifference(other) as LinkedHashSet<E>
+  }
+
+  /**
+   * Returns whether `other` has every member of this set, as native `Set.prototype.isSubsetOf`
+   * does; `false` at once when this set is larger.
+   *
+   * Time: O(n) plus the calls to `other.has`, with n the size at the start of the call plus members added during it; stops at the first member `other` lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every member is in `other`.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([1, 2]).isSubsetOf(new Set([2, 1, 3])) // true
+   * ```
+   */
+  isSubsetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSubsetOf(other)
+  }
+
+  /**
+   * Returns whether this set has every value of `other`, as native `Set.prototype.isSupersetOf`
+   * does; `false` at once when this set is smaller.
+   *
+   * Time: O(m) average, plus the calls to `other`; stops at the first value this set lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every value of `other` is a member.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([1, 2, 3]).isSupersetOf(new Set([3, 1])) // true
+   * ```
+   */
+  isSupersetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSupersetOf(other)
+  }
+
+  /**
+   * Returns whether this set and `other` share no value, as native `Set.prototype.isDisjointFrom`
+   * does.
+   *
+   * Time: O(min(n, m)) average, plus the calls to `other`; stops at the first shared value.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when no value is in both.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new LinkedHashSet([1, 2]).isDisjointFrom(new Set([3])) // true
+   * ```
+   */
+  isDisjointFrom(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isDisjointFrom(other)
+  }
+
+  /**
    * Returns a new `LinkedHashSet` with the same members, order and `key` or `equivalence`,
    * independent of this one. Stored keys and hashes are copied; no user function is called.
    *
@@ -781,3 +939,19 @@ export class LinkedHashSet<E> implements SequencedSet<E> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/**
+ * Returns a new, empty `LinkedHashSet` comparing members with `equality`: the result kind of the
+ * set methods on linked hash sets and linked hash map key sets.
+ *
+ * @internal
+ */
+export function linkedHashSetWith<E>(equality: HashEquality<E>): LinkedHashSet<E> {
+  const set = new LinkedHashSet<E>()
+  const engine = new LinkedHashSetEngine<E>(set, equality)
+  engine.state.makers = LINKED_SET_MAKERS
+  ;(set as unknown as { engine: LinkedHashSetEngine<E> }).engine = engine
+  return set
+}
+
+const LINKED_SET_MAKERS: SetMakers = { linked: linkedHashSetWith }

@@ -17,7 +17,7 @@ import { AbstractCollection } from '../skeletons/abstract-collection'
 import { AbstractSet } from '../skeletons/abstract-set'
 import type { AbstractSortedMap } from '../skeletons/abstract-sorted-map'
 import { AbstractSortedSet, type Bound } from '../skeletons/abstract-sorted-set'
-import { unsupportedAdd } from './map-entry'
+import { unsupportedAdd, unsupportedResult } from './map-entry'
 
 function mappedOf<K, V>(node: TreeNode<K>): V {
   return (node as MapNode<K, V>).mapped
@@ -208,6 +208,10 @@ export class TreeMapEntrySet<K, V>
 
   protected hasMember(entry: MapEntry<K, V>, method: string): boolean {
     return this.locate(entry, method) !== null
+  }
+
+  newResult(method: string): SequencedSet<MapEntry<K, V>> {
+    throw unsupportedResult(this.errorLabel(method))
   }
 
   add(_entry: MapEntry<K, V>): this {

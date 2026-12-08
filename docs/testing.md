@@ -203,6 +203,10 @@ reason; among them are the members that call no user code, whose work no counter
   - `TreeSet`: `static [Symbol.hasInstance]`
   - `UnsupportedOperationError`: `static [Symbol.hasInstance]`
   - Functions and constants: `comparing`, `equals`, `hashCode`, `isCollection`, `isDeque`, `isList`, `isMapCollection`, `isQueue`, `isSequencedCollection`, `isSetCollection`, `isSortedMap`, `isSortedSet`, `naturalOrder`, `nullsFirst`, `nullsLast`, `reverseOrder`, `sameValueZeroEquivalence`, `thenComparing`
+- **A set method, bounded by the calls it makes to its argument; counted in the set-method tests.**
+  - `HashSet`: `difference`, `intersection`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf`, `symmetricDifference`, `union`
+  - `LinkedHashSet`: `difference`, `intersection`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf`, `symmetricDifference`, `union`
+  - `TreeSet`: `difference`, `intersection`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf`, `symmetricDifference`, `union`
 <!-- unchecked:end -->
 
 ## Realistic workloads

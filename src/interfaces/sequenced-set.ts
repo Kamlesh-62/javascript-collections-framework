@@ -5,7 +5,7 @@
  */
 
 import type { ReadonlySequencedCollection, SequencedCollection } from './list'
-import type { ReadonlySetCollection, SetCollection } from './set'
+import type { ReadonlySetCollection, ReadonlySetLike, SetCollection } from './set'
 
 /**
  * The read-only view of a set with a defined order and a first and last member, readable from
@@ -42,6 +42,14 @@ export interface ReadonlySequencedSet<E>
     action: (element: E, same: E, set: ReadonlySetCollection<E>) => void,
     thisArg?: unknown,
   ): void
+  /** As {@link ReadonlySetCollection.union}, returning a new set of this set's kind. Time: as there. */
+  union(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>
+  /** As {@link ReadonlySetCollection.intersection}, returning a new set of this set's kind. Time: as there. */
+  intersection(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>
+  /** As {@link ReadonlySetCollection.difference}, returning a new set of this set's kind. Time: as there. */
+  difference(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>
+  /** As {@link ReadonlySetCollection.symmetricDifference}, returning a new set of this set's kind. Time: as there. */
+  symmetricDifference(other: ReadonlySetLike<E>): ReadonlySequencedSet<E>
 }
 
 /**
@@ -102,4 +110,12 @@ export interface SequencedSet<E>
    * @throws TypeError when `action` is not a function.
    */
   forEach(action: (element: E, same: E, set: SetCollection<E>) => void, thisArg?: unknown): void
+  /** As {@link ReadonlySetCollection.union}, returning a new set of this set's kind. Time: as there. */
+  union(other: ReadonlySetLike<E>): SequencedSet<E>
+  /** As {@link ReadonlySetCollection.intersection}, returning a new set of this set's kind. Time: as there. */
+  intersection(other: ReadonlySetLike<E>): SequencedSet<E>
+  /** As {@link ReadonlySetCollection.difference}, returning a new set of this set's kind. Time: as there. */
+  difference(other: ReadonlySetLike<E>): SequencedSet<E>
+  /** As {@link ReadonlySetCollection.symmetricDifference}, returning a new set of this set's kind. Time: as there. */
+  symmetricDifference(other: ReadonlySetLike<E>): SequencedSet<E>
 }

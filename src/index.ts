@@ -123,7 +123,7 @@ export type { MapCollection, MapEntry, ReadonlyMapCollection } from './interface
 export type { Deque, Queue, ReadonlyDeque, ReadonlyQueue } from './interfaces/queue'
 export type { ReadonlySequencedMap, SequencedMap } from './interfaces/sequenced-map'
 export type { ReadonlySequencedSet, SequencedSet } from './interfaces/sequenced-set'
-export type { ReadonlySetCollection, SetCollection } from './interfaces/set'
+export type { ReadonlySetCollection, ReadonlySetLike, SetCollection } from './interfaces/set'
 export type { ReadonlySortedMap, SortedMap } from './interfaces/sorted-map'
 export type {
   BoundOptions,
