@@ -25,32 +25,32 @@ reason for it, is named in the release notes of the change.
 <!-- sizes:start -->
 | Export                            | Minified (bytes) | Gzipped (bytes) | Budget, gzipped (bytes) |
 | --------------------------------- | ---------------: | --------------: | ----------------------: |
-| Whole package                     |           177507 |           39448 |                   39616 |
+| Whole package                     |           187602 |           41910 |                   46144 |
 | `ArrayDeque`                      |            17896 |            5259 |                    5568 |
 | `ArrayList`                       |            23582 |            6833 |                    7424 |
 | `ClassCastError`                  |              663 |             400 |                     448 |
 | `ConcurrentModificationError`     |              698 |             408 |                     512 |
-| `HashMap`                         |            32485 |            8986 |                    9344 |
-| `HashSet`                         |            21314 |            6592 |                    7104 |
+| `HashMap`                         |            45113 |           11484 |                   12672 |
+| `HashSet`                         |            26603 |            7827 |                    8640 |
 | `IllegalArgumentError`            |              682 |             408 |                     512 |
 | `IllegalStateError`               |              668 |             399 |                     448 |
 | `IndexOutOfBoundsError`           |              685 |             410 |                     512 |
-| `LinkedHashMap`                   |            51914 |           13686 |                   13696 |
-| `LinkedHashSet`                   |            29870 |            8918 |                    9408 |
+| `LinkedHashMap`                   |            66183 |           16613 |                   18304 |
+| `LinkedHashSet`                   |            35039 |           10129 |                   11136 |
 | `LinkedList`                      |            18607 |            5427 |                    5824 |
 | `NoSuchElementError`              |              671 |             402 |                     448 |
 | `NullElementError`                |              669 |             401 |                     448 |
 | `PriorityQueue`                   |            19480 |            5964 |                    6528 |
-| `TreeMap`                         |            49111 |           12500 |                   13248 |
-| `TreeSet`                         |            32371 |            8971 |                    9472 |
+| `TreeMap`                         |            59072 |           14508 |                   16000 |
+| `TreeSet`                         |            37773 |           10218 |                   11264 |
 | `UnsupportedOperationError`       |              696 |             409 |                     512 |
 | `asList`                          |            22576 |            6696 |                    7296 |
 | `binarySearch`                    |             4029 |            1507 |                    1664 |
 | `compareSymbol`                   |               90 |             101 |                     128 |
 | `comparing`                       |             3097 |            1230 |                    1344 |
 | `copyOfList`                      |            27652 |            7711 |                    8384 |
-| `copyOfMap`                       |            39205 |           10203 |                   10688 |
-| `copyOfSet`                       |            23964 |            7218 |                    7808 |
+| `copyOfMap`                       |            53131 |           13006 |                   14336 |
+| `copyOfSet`                       |            30927 |            8775 |                    9600 |
 | `disjoint`                        |              984 |             541 |                     640 |
 | `equals`                          |             1020 |             547 |                     640 |
 | `equalsSymbol`                    |               88 |             100 |                     128 |
@@ -70,31 +70,31 @@ reason for it, is named in the release notes of the change.
 | `isSortedSet`                     |              207 |             169 |                     192 |
 | `lastIndexOfSubList`              |             1071 |             591 |                     704 |
 | `listOf`                          |            27502 |            7664 |                    8384 |
-| `mapOf`                           |            38931 |           10122 |                   10624 |
+| `mapOf`                           |            52858 |           12929 |                   14208 |
 | `max`                             |             3438 |            1319 |                    1472 |
 | `min`                             |             3439 |            1319 |                    1472 |
 | `naturalOrder`                    |             2925 |            1169 |                    1280 |
-| `newSetFromMap`                   |            10047 |            3610 |                    3968 |
+| `newSetFromMap`                   |            14638 |            4735 |                    5248 |
 | `nullsFirst`                      |             3149 |            1246 |                    1344 |
 | `nullsLast`                       |             3146 |            1244 |                    1344 |
 | `reverse`                         |              909 |             531 |                     640 |
 | `reverseOrder`                    |             3076 |            1223 |                    1344 |
 | `rotate`                          |             1710 |             869 |                     960 |
 | `sameValueZeroEquivalence`        |             1471 |             809 |                     896 |
-| `setOf`                           |            23649 |            7127 |                    7744 |
+| `setOf`                           |            30612 |            8683 |                    9536 |
 | `shuffle`                         |             2152 |             982 |                    1088 |
 | `sortedIndex`                     |             3982 |            1487 |                    1664 |
 | `swap`                            |             1760 |             889 |                     960 |
 | `thenComparing`                   |              293 |             212 |                     256 |
 | `unmodifiableCollection`          |            10158 |            3645 |                    4032 |
 | `unmodifiableList`                |            21832 |            6381 |                    6976 |
-| `unmodifiableMap`                 |            16797 |            5030 |                    5568 |
+| `unmodifiableMap`                 |            22427 |            6343 |                    6912 |
 | `unmodifiableSequencedCollection` |            11189 |            3824 |                    4224 |
-| `unmodifiableSequencedMap`        |            19299 |            5386 |                    5952 |
-| `unmodifiableSequencedSet`        |            12549 |            4209 |                    4672 |
-| `unmodifiableSet`                 |            11523 |            4031 |                    4416 |
-| `unmodifiableSortedMap`           |            20776 |            5641 |                    6208 |
-| `unmodifiableSortedSet`           |            13275 |            4358 |                    4800 |
+| `unmodifiableSequencedMap`        |            24968 |            6723 |                    7360 |
+| `unmodifiableSequencedSet`        |            18218 |            5557 |                    6080 |
+| `unmodifiableSet`                 |            17149 |            5365 |                    5824 |
+| `unmodifiableSortedMap`           |            26488 |            6981 |                    7616 |
+| `unmodifiableSortedSet`           |            18984 |            5708 |                    6208 |
 | `valueEquivalence`                |             2998 |            1335 |                    1472 |
 <!-- sizes:end -->
 

@@ -9,7 +9,7 @@ import { HashMap, type HashMapOptions } from '../collections/hash-map'
 import { HashSet, type HashSetOptions } from '../collections/hash-set'
 import type { ReadonlyList } from '../interfaces/list'
 import type { MapEntry, ReadonlyMapCollection } from '../interfaces/map'
-import type { ReadonlySetCollection } from '../interfaces/set'
+import type { ReadonlySetCollection, ReadonlySetLike } from '../interfaces/set'
 import { describeValue, isIterable } from '../internal/checks'
 import { readEquality } from '../internal/engines/hash-support'
 import { readPairs } from '../internal/map-input'
@@ -32,6 +32,27 @@ class ImmutableSet<E> extends ReadOnlySet<E> {
   constructor(source: HashSet<E>, equality: unknown) {
     super(source, 'ImmutableSet', undefined, 'set', ImmutableSet)
     this.equality = equality
+  }
+
+  /** Wraps a result of the source `HashSet` as an immutable set with the same equality. */
+  private wrap(result: unknown): ReturnType<this['newResult']> {
+    return new ImmutableSet(result as HashSet<E>, this.equality) as ReturnType<this['newResult']>
+  }
+
+  override union(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return this.wrap(super.union(other))
+  }
+
+  override intersection(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return this.wrap(super.intersection(other))
+  }
+
+  override difference(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return this.wrap(super.difference(other))
+  }
+
+  override symmetricDifference(other: ReadonlySetLike<E>): ReturnType<this['newResult']> {
+    return this.wrap(super.symmetricDifference(other))
   }
 }
 

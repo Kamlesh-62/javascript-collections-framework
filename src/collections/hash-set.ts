@@ -5,11 +5,11 @@
  */
 
 import type { Cursor } from '../interfaces/collection'
-import type { SetCollection } from '../interfaces/set'
+import type { ReadonlySetLike, SetCollection } from '../interfaces/set'
 import { brandedHasInstance, SET_COLLECTION_BRAND } from '../internal/brand'
 import { describeValue, isIterable } from '../internal/checks'
 import { HashSetEngine } from '../internal/engines/hash-set-engine'
-import { readEquality, readSetArguments } from '../internal/engines/hash-support'
+import { type HashEquality, readEquality, readSetArguments } from '../internal/engines/hash-support'
 import {
   type Equivalence,
   equalsSymbol,
@@ -18,6 +18,7 @@ import {
   type KeyOf,
 } from '../internal/equality'
 import { COLLECTION_BRAND, INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
 
 const HASH_SET_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/HashSet',
@@ -124,6 +125,7 @@ export class HashSet<E> implements SetCollection<E> {
   ) {
     const { elements, equality } = readSetArguments<E>(elementsOrOptions, options, 'HashSet')
     this.engine = new HashSetEngine<E>(this, equality)
+    this.engine.makers = HASH_SET_MAKERS
     if (elements !== undefined) this.engine.addInitial(elements, 'HashSet')
   }
 
@@ -148,6 +150,7 @@ export class HashSet<E> implements SetCollection<E> {
     if (!isIterable(elements)) throw notIterable('HashSet.from', elements)
     const set = new HashSet<T>()
     set.engine = new HashSetEngine<T>(set, readEquality<T>(options, 'HashSet.from'))
+    set.engine.makers = HASH_SET_MAKERS
     set.engine.addInitial(elements, 'HashSet.from')
     return set
   }
@@ -515,6 +518,162 @@ export class HashSet<E> implements SetCollection<E> {
   }
 
   /**
+   * Returns a new `HashSet` with the same equality holding this set's members, then each value of `other`
+   * that is not already a member, as native `Set.prototype.union` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2]).union(new Set([2, 3])) // HashSet(3) {1, 2, 3}
+   * ```
+   */
+  union(other: ReadonlySetLike<E>): HashSet<E> {
+    return this.engine.union(other) as HashSet<E>
+  }
+
+  /**
+   * Returns a new `HashSet` holding the members of this set that `other` has, as native
+   * `Set.prototype.intersection` does: when this set is larger, the values of `other` are walked
+   * and this set's own equal member is stored.
+   *
+   * Time: O(min(n, m)) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * const names = new HashSet(['Ann', 'Bo', 'Cy'], { key: (s) => s.toLowerCase() })
+   * names.intersection(new Set(['ann'])) // HashSet(1) {'Ann'}
+   * ```
+   */
+  intersection(other: ReadonlySetLike<E>): HashSet<E> {
+    return this.engine.intersection(other) as HashSet<E>
+  }
+
+  /**
+   * Returns a new `HashSet` holding the members of this set that `other` does not have, as native
+   * `Set.prototype.difference` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2, 3]).difference(new Set([2])) // HashSet(2) {1, 3}
+   * ```
+   */
+  difference(other: ReadonlySetLike<E>): HashSet<E> {
+    return this.engine.difference(other) as HashSet<E>
+  }
+
+  /**
+   * Returns a new `HashSet` holding the values in exactly one of this set and `other`, as native
+   * `Set.prototype.symmetricDifference` does.
+   *
+   * Time: O(n + m) average, plus the calls to `other`.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns A new set.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2]).symmetricDifference(new Set([2, 3])) // HashSet(2) {1, 3}
+   * ```
+   */
+  symmetricDifference(other: ReadonlySetLike<E>): HashSet<E> {
+    return this.engine.symmetricDifference(other) as HashSet<E>
+  }
+
+  /**
+   * Returns whether `other` has every member of this set, as native `Set.prototype.isSubsetOf`
+   * does; `false` at once when this set is larger.
+   *
+   * Time: O(n) plus the calls to `other.has`, with n the size at the start of the call plus members added during it; stops at the first member `other` lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every member is in `other`.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2]).isSubsetOf(new Set([1, 2, 3])) // true
+   * ```
+   */
+  isSubsetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSubsetOf(other)
+  }
+
+  /**
+   * Returns whether this set has every value of `other`, as native `Set.prototype.isSupersetOf`
+   * does; `false` at once when this set is smaller.
+   *
+   * Time: O(m) average, plus the calls to `other`; stops at the first value this set lacks.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when every value of `other` is a member.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2, 3]).isSupersetOf(new Set([1, 3])) // true
+   * ```
+   */
+  isSupersetOf(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isSupersetOf(other)
+  }
+
+  /**
+   * Returns whether this set and `other` share no value, as native `Set.prototype.isDisjointFrom`
+   * does.
+   *
+   * Time: O(min(n, m)) average, plus the calls to `other`; stops at the first shared value.
+   *
+   * @param other - A set-like value: a `Set`, a library set or key view, or any object with
+   *   `size`, `has` and `keys`.
+   * @returns `true` when no value is in both.
+   * @throws TypeError when `other` is not an object, its `size` is `NaN`, `has` or `keys` is not a
+   *   function, or its iterator misbehaves.
+   * @throws RangeError when `other.size` is negative.
+   *
+   * @example
+   * ```ts
+   * new HashSet([1, 2]).isDisjointFrom(new Set([3])) // true
+   * ```
+   */
+  isDisjointFrom(other: ReadonlySetLike<E>): boolean {
+    return this.engine.isDisjointFrom(other)
+  }
+
+  /**
    * Returns a new `HashSet` with the same members, order and `key` or `equivalence`, independent
    * of this one. Stored keys and hashes are copied; no user function is called.
    *
@@ -610,3 +769,19 @@ export class HashSet<E> implements SetCollection<E> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/**
+ * Returns a new, empty `HashSet` comparing members with `equality`: the result kind of the set
+ * methods on hash sets and hash map key sets.
+ *
+ * @internal
+ */
+export function hashSetWith<E>(equality: HashEquality<E>): HashSet<E> {
+  const set = new HashSet<E>()
+  const engine = new HashSetEngine<E>(set, equality)
+  engine.makers = HASH_SET_MAKERS
+  ;(set as unknown as { engine: HashSetEngine<E> }).engine = engine
+  return set
+}
+
+const HASH_SET_MAKERS: SetMakers = { hashed: hashSetWith }

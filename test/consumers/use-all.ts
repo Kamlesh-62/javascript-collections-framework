@@ -33,6 +33,7 @@ import type {
   ReadonlySequencedMap,
   ReadonlySequencedSet,
   ReadonlySetCollection,
+  ReadonlySetLike,
   ReadonlySortedMap,
   ReadonlySortedSet,
   SequencedCollection,
@@ -354,6 +355,10 @@ export const readOnlyDeque: ReadonlySequencedCollection<number> = unmodifiableSe
 )
 export const readOnlyItems: ReadonlyList<string> = unmodifiableList(new ArrayList(['a']))
 export const readOnlyTags: ReadonlySetCollection<string> = unmodifiableSet(new HashSet(['a']))
+export const vowelLike: ReadonlySetLike<string> = new Set(['a', 'e'])
+export const allLetters: SetCollection<string> = new HashSet(['a', 'b']).union(vowelLike)
+export const sortedCommon: SortedSet<number> = new TreeSet([1, 2, 3]).intersection(new Set([2]))
+export const isInside: boolean = vowels.isSubsetOf(allLetters)
 export const readOnlyRecent: ReadonlySequencedSet<string> = unmodifiableSequencedSet(
   new LinkedHashSet(['a']),
 )

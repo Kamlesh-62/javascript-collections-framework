@@ -69,7 +69,11 @@ export class LinkedHashSetEngine<E> extends AbstractLinkedSet<E> {
    */
   copy(facade: SequencedSet<E>): LinkedHashSetEngine<E> {
     const equality = this.state.equality
-    if (equality.kind === 'native') return new LinkedHashSetEngine(facade, equality, new Set(this))
-    return new LinkedHashSetEngine(facade, equality, this.table.copy(equality))
+    const engine =
+      equality.kind === 'native'
+        ? new LinkedHashSetEngine(facade, equality, new Set(this))
+        : new LinkedHashSetEngine(facade, equality, this.table.copy(equality))
+    engine.state.makers = this.state.makers
+    return engine
   }
 }

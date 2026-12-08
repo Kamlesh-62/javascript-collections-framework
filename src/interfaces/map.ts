@@ -155,7 +155,8 @@ export interface ReadonlyMapCollection<K, V> extends Iterable<[K, V]> {
    */
   keySet(): ReadonlySetCollection<K>
   /**
-   * Returns a live view of the mappings as entries.
+   * Returns a live view of the mappings as entries. Its `union`, `intersection`, `difference` and `symmetricDifference` throw
+   * `UnsupportedOperationError`: use `keySet()` for those.
    *
    * Time: O(1).
    *
@@ -412,7 +413,8 @@ export interface MapCollection<K, V> extends ReadonlyMapCollection<K, V> {
    */
   keySet(): SetCollection<K>
   /**
-   * Returns a live view of the mappings as entries; removing an entry removes its mapping.
+   * Returns a live view of the mappings as entries; removing an entry removes its mapping. Its `union`, `intersection`, `difference` and `symmetricDifference` throw
+   * `UnsupportedOperationError`: use `keySet()` for those.
    *
    * Time: O(1).
    *

@@ -19,6 +19,7 @@ import {
 import type { CheckedEquivalence } from '../equivalence'
 import { LiveCursor, MappedLiveIterator, NativeLiveIterator } from '../iteration'
 import { deriveKey } from '../key'
+import { maker, NO_MEMBER, type SetMakers } from '../set-algebra'
 import { AbstractSet } from '../skeletons/abstract-set'
 import { type HashEquality, normalise, Operation } from './hash-support'
 import { type BucketEntry, BucketTable } from './hash-table'
@@ -39,6 +40,8 @@ export type HashSetEquality<E> = HashEquality<E>
 export interface Store<E> {
   readonly size: number
   has(value: E, op: Operation): boolean
+  /** The stored member equal to `value`, or `NO_MEMBER`. */
+  find(value: E, op: Operation): E | typeof NO_MEMBER
   /** Adds `value` unless an equal member is stored; returns whether it was added. */
   add(value: E, op: Operation): boolean
   delete(value: E, op: Operation): boolean
@@ -73,6 +76,10 @@ class NativeStore<E> implements Store<E> {
 
   has(value: E): boolean {
     return this.set.has(value)
+  }
+
+  find(value: E): E | typeof NO_MEMBER {
+    return this.set.has(value) ? value : NO_MEMBER
   }
 
   add(value: E): boolean {
@@ -150,6 +157,11 @@ class KeyedStore<E> implements Store<E> {
 
   has(value: E, op: Operation): boolean {
     return this.map.has(this.keyOf(value, op))
+  }
+
+  find(value: E, op: Operation): E | typeof NO_MEMBER {
+    const key = this.keyOf(value, op)
+    return this.map.has(key) ? (this.map.get(key) as E) : NO_MEMBER
   }
 
   add(value: E, op: Operation): boolean {
@@ -237,7 +249,7 @@ class BucketStore<E> implements Store<E> {
     return op.after(this.equivalence.hash(value, op.where, methods))
   }
 
-  private find(
+  private locate(
     value: E,
     hash: number,
     op: Operation,
@@ -251,20 +263,26 @@ class BucketStore<E> implements Store<E> {
 
   has(value: E, op: Operation): boolean {
     const methods = this.methodsOf(value)
-    return this.find(value, this.hashOf(value, op, methods), op, methods) !== undefined
+    return this.locate(value, this.hashOf(value, op, methods), op, methods) !== undefined
+  }
+
+  find(value: E, op: Operation): E | typeof NO_MEMBER {
+    const methods = this.methodsOf(value)
+    const entry = this.locate(value, this.hashOf(value, op, methods), op, methods)
+    return entry === undefined ? NO_MEMBER : entry.value
   }
 
   add(value: E, op: Operation): boolean {
     const methods = this.methodsOf(value)
     const hash = this.hashOf(value, op, methods)
-    if (this.find(value, hash, op, methods) !== undefined) return false
+    if (this.locate(value, hash, op, methods) !== undefined) return false
     this.table.insert(hash, value)
     return true
   }
 
   delete(value: E, op: Operation): boolean {
     const methods = this.methodsOf(value)
-    const entry = this.find(value, this.hashOf(value, op, methods), op, methods)
+    const entry = this.locate(value, this.hashOf(value, op, methods), op, methods)
     if (entry === undefined) return false
     this.table.remove(entry)
     return true
@@ -346,6 +364,8 @@ export class HashSetEngine<E> extends AbstractSet<E> {
   private readonly store: Store<E>
   private readonly facade: SetCollection<E>
   private readonly equality: HashSetEquality<E>
+  /** The makers of result sets, given by the public class. */
+  makers: SetMakers | undefined = undefined
 
   /**
    * @param facade - The public set, for identity and callbacks.
@@ -523,8 +543,21 @@ export class HashSetEngine<E> extends AbstractSet<E> {
     return this.store.memberHashes(hash)
   }
 
+  newResult(method: string): SetCollection<E> {
+    return maker(this.makers, 'hashed', this.errorLabel(method))<E>(this.equality)
+  }
+
+  override memberFor(value: E, method: string): E | typeof NO_MEMBER {
+    const element = normalise(value)
+    const native = this.native
+    if (native !== undefined) return native.has(element) ? element : NO_MEMBER
+    return this.store.find(element, this.operation(method))
+  }
+
   /** A new engine for `facade` with the same equality and the same stored keys and hashes. */
   copy(facade: SetCollection<E>): HashSetEngine<E> {
-    return new HashSetEngine(facade, this.equality, this.store.copy())
+    const engine = new HashSetEngine(facade, this.equality, this.store.copy())
+    engine.makers = this.makers
+    return engine
   }
 }

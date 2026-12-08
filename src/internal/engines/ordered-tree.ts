@@ -20,6 +20,7 @@ import { guardedCompare } from '../compare'
 import { done, FailFastCursor, FailFastIterator } from '../iteration'
 import { compareNatural, compareNaturalOrAbsent, isPlainKind } from '../natural-order'
 import type { ChangeCounter } from '../revision'
+import type { SetMakers } from '../set-algebra'
 
 /** What a lenient comparison returns when, in natural order, the values cannot be compared. */
 export const ABSENT = 2
@@ -157,6 +158,8 @@ export class OrderedTree<E> {
   readonly changes: ChangeCounter
   /** What the collection is called in messages: `set` or `map`. */
   private readonly noun: string
+  /** The makers of result sets, given by the public class and shared by every view. */
+  makers: SetMakers | undefined = undefined
   /** Where `locatePlain` found that a new node would hang: its parent and side. */
   private plainParent: TreeNode<E> | null = null
   private plainLeft = false

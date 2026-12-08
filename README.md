@@ -93,7 +93,7 @@ code written against an interface such as `List`, `Queue` or `Deque` works with 
 | LRU map                                            | Yes: `LinkedHashMap`                                | No                         | Yes: `LRUMap`, `LRUCache`    | No                                                     | No                                      |
 | Runtime dependencies                               | 0                                                   | —                          | 1                            | 0                                                      | 0 or 1 (priority-queue depends on heap) |
 | TypeScript types                                   | Bundled                                             | Built in                   | Bundled                      | Bundled                                                | Bundled                                 |
-| Sorted map, else priority queue, min + gzip        | 12.5 kB (`TreeMap`), 6.0 kB (`PriorityQueue`)       | 0                          | 2.7 kB, Heap (no sorted map) | 3.4 kB, OrderedMap                                     | 1.7 kB, PriorityQueue                   |
+| Sorted map, else priority queue, min + gzip        | 14.6 kB (`TreeMap`), 6.0 kB (`PriorityQueue`)       | 0                          | 2.7 kB, Heap (no sorted map) | 3.4 kB, OrderedMap                                     | 1.7 kB, PriorityQueue                   |
 
 Checked on 2026-11-19 against [mnemonist](https://www.npmjs.com/package/mnemonist) 0.40.8,
 [js-sdsl](https://www.npmjs.com/package/js-sdsl) 4.4.2,
@@ -102,7 +102,7 @@ Checked on 2026-11-19 against [mnemonist](https://www.npmjs.com/package/mnemonis
 and [@datastructures-js/linked-list](https://www.npmjs.com/package/@datastructures-js/linked-list)
 6.1.4. Sizes are one export bundled alone, minified and gzipped, the way the
 [size table](docs/performance.md#bundle-size) measures this library. Importing every export
-at once: 39.5 kB (whole package).
+at once: 42.0 kB (whole package).
 
 <!-- readme-chart:start -->
 [![Bar chart of other libraries' median operations per second relative to javascript-collections-framework at 100,000 elements, on a log scale centred on 1×; another library's median is higher in 6 of 24 rows.](https://raw.githubusercontent.com/Kamlesh-62/javascript-collections-framework/main/docs/images/benchmarks.svg)](https://github.com/Kamlesh-62/javascript-collections-framework/blob/main/docs/performance.md#compared-with-other-libraries)
@@ -121,17 +121,17 @@ When another choice is better:
 
 ## Available collections
 
-| Family            | Implementations                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Lists             | [`ArrayList`](docs/lists.md)                                                                                     |
-| Sets              | [`HashSet`](docs/sets.md), [`LinkedHashSet`](docs/linked-hash-sets.md), [`TreeSet`](docs/sorted-sets.md)         |
-| Maps              | [`HashMap`](docs/maps.md), [`LinkedHashMap`](docs/linked-hash-maps.md), [`TreeMap`](docs/sorted-maps.md)         |
-| Queues and deques | [`ArrayDeque`](docs/deques.md), [`LinkedList`](docs/linked-lists.md), [`PriorityQueue`](docs/priority-queues.md) |
-| Sets from maps    | [`newSetFromMap`](docs/sets-and-maps.md#newsetfrommap)                                                           |
-| Immutable         | [`listOf`, `setOf`, `mapOf`, `copyOfList`, `copyOfSet`, `copyOfMap`](docs/immutable.md)                          |
-| Read-only views   | [`unmodifiableList`, `unmodifiableSet`, `unmodifiableMap` and six more](docs/unmodifiable.md)                    |
-| Lists over arrays | [`asList`](docs/unmodifiable.md#aslist-a-list-over-an-array)                                                     |
-| Algorithms        | [`binarySearch`, `sortedIndex`, `rotate`, `shuffle`, `min`, `max` and seven more](docs/algorithms.md)            |
+| Family            | Implementations                                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lists             | [`ArrayList`](docs/lists.md)                                                                                                                                                                             |
+| Sets              | [`HashSet`](docs/sets.md), [`LinkedHashSet`](docs/linked-hash-sets.md), [`TreeSet`](docs/sorted-sets.md), each with [`union`, `intersection` and the other native set methods](docs/sets.md#set-methods) |
+| Maps              | [`HashMap`](docs/maps.md), [`LinkedHashMap`](docs/linked-hash-maps.md), [`TreeMap`](docs/sorted-maps.md)                                                                                                 |
+| Queues and deques | [`ArrayDeque`](docs/deques.md), [`LinkedList`](docs/linked-lists.md), [`PriorityQueue`](docs/priority-queues.md)                                                                                         |
+| Sets from maps    | [`newSetFromMap`](docs/sets-and-maps.md#newsetfrommap)                                                                                                                                                   |
+| Immutable         | [`listOf`, `setOf`, `mapOf`, `copyOfList`, `copyOfSet`, `copyOfMap`](docs/immutable.md)                                                                                                                  |
+| Read-only views   | [`unmodifiableList`, `unmodifiableSet`, `unmodifiableMap` and six more](docs/unmodifiable.md)                                                                                                            |
+| Lists over arrays | [`asList`](docs/unmodifiable.md#aslist-a-list-over-an-array)                                                                                                                                             |
+| Algorithms        | [`binarySearch`, `sortedIndex`, `rotate`, `shuffle`, `min`, `max` and seven more](docs/algorithms.md)                                                                                                    |
 
 ## Goals
 

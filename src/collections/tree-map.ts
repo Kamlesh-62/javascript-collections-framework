@@ -22,6 +22,8 @@ import { TreeMapEngine } from '../internal/engines/tree-map-engine'
 import { equalsSymbol, type HashFunction, hashCodeSymbol } from '../internal/equality'
 import { readPairs } from '../internal/map-input'
 import { INSPECT } from '../internal/output'
+import type { SetMakers } from '../internal/set-algebra'
+import { sortedSetWith } from './tree-set'
 
 const TREE_MAP_BRAND: unique symbol = /*#__PURE__*/ Symbol.for(
   'javascript-collections-framework/1/TreeMap',
@@ -169,6 +171,7 @@ export class TreeMap<K, V> implements SortedMap<K, V> {
       settings = options
     }
     this.engine = new TreeMapEngine<K, V>(this, readComparator<K>(settings, 'TreeMap'))
+    this.engine.tree.makers = TREE_MAP_MAKERS
     if (entries !== undefined) this.engine.build(readPairs<K, V>(entries, 'TreeMap'), 'TreeMap')
   }
 
@@ -1021,6 +1024,9 @@ export class TreeMap<K, V> implements SortedMap<K, V> {
    * `NoSuchElementError` when empty), and `reversed()` is the entry view of `reversed()`. Each call
    * returns a new view.
    *
+   * Its `union`, `intersection`, `difference` and `symmetricDifference` throw
+   * `UnsupportedOperationError`: use `keySet()` for those.
+   *
    * Time: O(1); the view's ends O(log n).
    *
    * @returns A new view, tagged `TreeMapEntrySet`.
@@ -1249,3 +1255,6 @@ export class TreeMap<K, V> implements SortedMap<K, V> {
     return this.engine[INSPECT](depth, options, inspect)
   }
 }
+
+/** The makers of the results of the set methods on this map's key and entry views. */
+const TREE_MAP_MAKERS: SetMakers = { sorted: sortedSetWith }

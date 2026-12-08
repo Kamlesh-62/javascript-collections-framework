@@ -17,10 +17,11 @@ import type { LinkedRecord } from '../engines/linked-hash-table'
 import { MISSING } from '../engines/map-stores'
 import { type HashFunction, sameValueZero } from '../equality'
 import { MappedLiveIterator } from '../iteration'
+import { maker, NO_MEMBER } from '../set-algebra'
 import { AbstractCollection } from '../skeletons/abstract-collection'
 import type { AbstractLinkedMap } from '../skeletons/abstract-linked-map'
 import { AbstractSet } from '../skeletons/abstract-set'
-import { unsupportedAdd } from './map-entry'
+import { unsupportedAdd, unsupportedResult } from './map-entry'
 
 function keyOf<K, V>(record: LinkedRecord<K, V>): K {
   return record.key
@@ -76,6 +77,18 @@ export class LinkedHashMapKeySet<K, V> extends AbstractSet<K> implements Sequenc
 
   protected hasMember(key: K, method: string): boolean {
     return this.source.hasKey(key, `${this.className}.${method}`)
+  }
+
+  newResult(method: string): SequencedSet<K> {
+    const state = this.source.state
+    return maker(state.makers, 'linked', this.errorLabel(method))<K>(state.equality)
+  }
+
+  override memberFor(key: K, method: string): K | typeof NO_MEMBER {
+    const source = this.source
+    const where = `${this.className}.${method}`
+    const handle = source.call(() => source.find(key, where))
+    return handle === MISSING ? NO_MEMBER : source.keyAt(handle)
   }
 
   add(_key: K): this {
@@ -225,6 +238,10 @@ export class LinkedHashMapEntrySet<K, V>
 
   protected hasMember(entry: MapEntry<K, V>, method: string): boolean {
     return this.source.holdsEntry(entry, `${this.className}.${method}`)
+  }
+
+  newResult(method: string): SequencedSet<MapEntry<K, V>> {
+    throw unsupportedResult(this.errorLabel(method))
   }
 
   add(_entry: MapEntry<K, V>): this {

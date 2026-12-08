@@ -7,6 +7,7 @@ import type { MapCollection } from '../../interfaces/map'
 import type { SetCollection } from '../../interfaces/set'
 import { type HashFunction, hashCodeSymbol } from '../equality'
 import { apply } from '../intrinsics'
+import { NO_MEMBER } from '../set-algebra'
 import { AbstractSet } from '../skeletons/abstract-set'
 
 /**
@@ -54,6 +55,32 @@ export class SetFromMap<E> extends AbstractSet<E> {
 
   protected hasMember(element: E, _method: string): boolean {
     return this.members.has(element)
+  }
+
+  /** The map's key set, when it comes from this copy of the library. */
+  private get keyView(): AbstractSet<E> | undefined {
+    const members = this.members
+    return members instanceof AbstractSet ? members : undefined
+  }
+
+  /** The result kind of the map's key set: never evicting, whatever the map's options. */
+  newResult(method: string): SetCollection<E> {
+    const view = this.keyView
+    if (view === undefined) {
+      throw new TypeError(`${this.errorLabel(method)}: the backing map cannot make a result set`)
+    }
+    return view.newResult(method)
+  }
+
+  override memberFor(element: E, method: string): E | typeof NO_MEMBER {
+    const view = this.keyView
+    if (view !== undefined) return view.memberFor(element, method)
+    return this.members.has(element) ? element : NO_MEMBER
+  }
+
+  override structureMark(): number {
+    const view = this.keyView
+    return view === undefined ? -1 : view.structureMark()
   }
 
   add(element: E): this {

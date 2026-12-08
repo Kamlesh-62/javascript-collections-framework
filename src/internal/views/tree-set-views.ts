@@ -39,8 +39,9 @@ export class SubSetView<E> extends AbstractSortedSet<E> {
 }
 
 /**
- * A live view of an ascending sorted set or range view in descending order. Reversing it returns
- * the set or view it reverses; a range taken from it is the reversed view of the ascending range.
+ * A live view of a sorted set or range view in the opposite direction (descending for the usual
+ * ascending set). Reversing it returns the set or view it reverses; a range taken from it is the
+ * same kind of view of the ascending range.
  *
  * @internal
  */
@@ -48,9 +49,9 @@ export class ReversedView<E> extends AbstractSortedSet<E> {
   private readonly source: AbstractSortedSet<E>
   private reversing: Comparator<E> | undefined
 
-  /** @param source - The ascending set or range view to reverse. */
+  /** @param source - The set or range view to reverse. */
   constructor(source: AbstractSortedSet<E>) {
-    super(source.tree, source.low, source.high, true)
+    super(source.tree, source.low, source.high, !source.descending)
     this.source = source
   }
 
@@ -63,7 +64,8 @@ export class ReversedView<E> extends AbstractSortedSet<E> {
   }
 
   /** A function that orders in reverse, the same one on every call to this view. */
-  comparator(): Comparator<E> {
+  comparator(): Comparator<E> | undefined {
+    if (!this.descending) return this.tree.order
     if (this.reversing === undefined) this.reversing = reversing(this.tree.order)
     return this.reversing
   }
@@ -73,6 +75,7 @@ export class ReversedView<E> extends AbstractSortedSet<E> {
   }
 
   protected openRange(low: Bound<E> | undefined, high: Bound<E> | undefined): SortedSet<E> {
-    return new ReversedView(new SubSetView(this.tree, low, high))
+    const range = new SubSetView(this.tree, low, high)
+    return this.descending ? new ReversedView(range) : range
   }
 }

@@ -8,7 +8,7 @@
 import type { Comparator } from '../functions/comparators'
 import type { Cursor } from './collection'
 import type { ReadonlySequencedSet, SequencedSet } from './sequenced-set'
-import type { ReadonlySetCollection, SetCollection } from './set'
+import type { ReadonlySetCollection, ReadonlySetLike, SetCollection } from './set'
 
 /**
  * The inclusive flags of `subSet` and `subMap`.
@@ -211,6 +211,14 @@ export interface ReadonlySortedSet<E> extends ReadonlySequencedSet<E> {
    * @returns The reversed view.
    */
   reversed(): ReadonlySortedSet<E>
+  /** As {@link ReadonlySetCollection.union}, returning a new set of this set's kind. Time: as there. */
+  union(other: ReadonlySetLike<E>): ReadonlySortedSet<E>
+  /** As {@link ReadonlySetCollection.intersection}, returning a new set of this set's kind. Time: as there. */
+  intersection(other: ReadonlySetLike<E>): ReadonlySortedSet<E>
+  /** As {@link ReadonlySetCollection.difference}, returning a new set of this set's kind. Time: as there. */
+  difference(other: ReadonlySetLike<E>): ReadonlySortedSet<E>
+  /** As {@link ReadonlySetCollection.symmetricDifference}, returning a new set of this set's kind. Time: as there. */
+  symmetricDifference(other: ReadonlySetLike<E>): ReadonlySortedSet<E>
 }
 
 /**
@@ -298,4 +306,12 @@ export interface SortedSet<E> extends SequencedSet<E>, ReadonlySortedSet<E> {
    * @returns The reversed view.
    */
   reversed(): SortedSet<E>
+  /** As {@link ReadonlySetCollection.union}, returning a new set of this set's kind. Time: as there. */
+  union(other: ReadonlySetLike<E>): SortedSet<E>
+  /** As {@link ReadonlySetCollection.intersection}, returning a new set of this set's kind. Time: as there. */
+  intersection(other: ReadonlySetLike<E>): SortedSet<E>
+  /** As {@link ReadonlySetCollection.difference}, returning a new set of this set's kind. Time: as there. */
+  difference(other: ReadonlySetLike<E>): SortedSet<E>
+  /** As {@link ReadonlySetCollection.symmetricDifference}, returning a new set of this set's kind. Time: as there. */
+  symmetricDifference(other: ReadonlySetLike<E>): SortedSet<E>
 }

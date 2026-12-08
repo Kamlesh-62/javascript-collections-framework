@@ -70,6 +70,12 @@ access, spread, `Object.assign` and `JSON.stringify` never reach it. A view is n
 boundary, though: it is an ordinary object, so reflection (`Object.getOwnPropertySymbols`) can
 still find the source.
 
+A set view's `union`, `intersection`, `difference` and `symmetricDifference` return a new,
+mutable set, as the set behind the view does; the view and its source do not change. A view of
+map entries throws `UnsupportedOperationError` for those four, as a map's `entrySet()` does; its
+`isSubsetOf`, `isSupersetOf` and `isDisjointFrom` pass only read-only entries to the argument's
+`has`.
+
 ## Reads show the owner's changes
 
 Reads go to the source at the time of each call, so a view always shows the source as it is. The

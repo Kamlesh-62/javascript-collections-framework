@@ -127,3 +127,15 @@ export class MapEntryHandle<K, V> implements MapEntry<K, V> {
     return inspectMapping(this.key, this.value, options, inspect)
   }
 }
+
+/**
+ * The error an entry view throws for `union`, `intersection`, `difference` and
+ * `symmetricDifference`: its members are live handles on the map, which a new set cannot hold.
+ *
+ * @internal
+ */
+export function unsupportedResult(where: string): UnsupportedOperationError {
+  return new UnsupportedOperationError(
+    `${where}: an entry set cannot make a new set of its entries; use the map's keySet() instead`,
+  )
+}

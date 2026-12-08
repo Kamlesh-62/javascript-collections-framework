@@ -109,6 +109,13 @@ have `keySet()`, `entrySet()` and `valueCollection()`. All of them are read-only
 are fixed: their `value` never changes. Each `valueCollection()` call returns a new view that is
 equal only to itself, as with every map.
 
+An immutable set's `union`, `intersection`, `difference` and `symmetricDifference` return a new
+immutable set with the same equality:
+
+```ts
+setOf(1, 2).union(new Set([3])) // ImmutableSet(3) {1, 2, 3}
+```
+
 ## Equality, printing and JSON
 
 An immutable list equals any list with equal elements in the same order (`ArrayList`, a sub-list,

@@ -10,9 +10,10 @@ import { normalise } from '../engines/hash-support'
 import { MISSING } from '../engines/map-stores'
 import { equals, type HashFunction } from '../equality'
 import { MappedLiveIterator } from '../iteration'
+import { maker, NO_MEMBER } from '../set-algebra'
 import { AbstractCollection } from '../skeletons/abstract-collection'
 import { AbstractSet } from '../skeletons/abstract-set'
-import { unsupportedAdd } from './map-entry'
+import { unsupportedAdd, unsupportedResult } from './map-entry'
 
 /**
  * The live view of a hash map's keys, under the map's key equality.
@@ -45,6 +46,17 @@ export class HashMapKeySet<K, V> extends AbstractSet<K> {
 
   protected hasMember(key: K, method: string): boolean {
     return this.engine.find(key, `${this.className}.${method}`) !== MISSING
+  }
+
+  newResult(method: string): SetCollection<K> {
+    const engine = this.engine
+    return maker(engine.makers, 'hashed', this.errorLabel(method))<K>(engine.equality)
+  }
+
+  override memberFor(key: K, method: string): K | typeof NO_MEMBER {
+    const engine = this.engine
+    const handle = engine.find(key, `${this.className}.${method}`)
+    return handle === MISSING ? NO_MEMBER : engine.keyAt(handle)
   }
 
   add(_key: K): this {
@@ -140,6 +152,10 @@ export class HashMapEntrySet<K, V> extends AbstractSet<MapEntry<K, V>> {
 
   protected hasMember(entry: MapEntry<K, V>, method: string): boolean {
     return this.locate(entry, method) !== MISSING
+  }
+
+  newResult(method: string): SetCollection<MapEntry<K, V>> {
+    throw unsupportedResult(this.errorLabel(method))
   }
 
   add(_entry: MapEntry<K, V>): this {

@@ -98,6 +98,10 @@ view.add(0) // set: {0, 1, 2, 3}
 view.removeFirst() // 3
 ```
 
+The seven native set methods (`union` … `isDisjointFrom`, see [sets](sets.md#set-methods)) return
+a new `LinkedHashSet` with the same options, in the order the native method adds members. On the
+reversed view the receiver's members come in reversed order.
+
 ## Live iteration with moves
 
 Iteration is live, as on a native `Set`, and never throws `ConcurrentModificationError`:

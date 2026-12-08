@@ -22,17 +22,19 @@ Recipes: [the shortest path on a grid](../examples/recipes/grid-shortest-path.mj
 
 ## A drop-in for `Set`
 
-| Native `Set`                                              | `HashSet`                                            |
-| --------------------------------------------------------- | ---------------------------------------------------- |
-| `add(e)` returns the set                                  | the same                                             |
-| `has(e)`, `delete(e)`, `clear()`                          | the same                                             |
-| `size`                                                    | the same                                             |
-| `keys()`, `values()`, `entries()`                         | the same; `entries()` yields `[e, e]`                |
-| `forEach((e, e, set) => …, thisArg)`                      | the same                                             |
-| insertion order                                           | the same                                             |
-| `NaN` is one member, `-0` is stored as `0`                | the same                                             |
-| `null` and `undefined` are members                        | the same                                             |
-| `new Set(set)`, spread, `Set.prototype.union` and friends | accept a `HashSet` (it has `size`, `has` and `keys`) |
+| Native `Set`                                                 | `HashSet`                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| `add(e)` returns the set                                     | the same                                                      |
+| `has(e)`, `delete(e)`, `clear()`                             | the same                                                      |
+| `size`                                                       | the same                                                      |
+| `keys()`, `values()`, `entries()`                            | the same; `entries()` yields `[e, e]`                         |
+| `forEach((e, e, set) => …, thisArg)`                         | the same                                                      |
+| insertion order                                              | the same                                                      |
+| `NaN` is one member, `-0` is stored as `0`                   | the same                                                      |
+| `null` and `undefined` are members                           | the same                                                      |
+| `new Set(set)`, spread, `Set.prototype.union` and friends    | accept a `HashSet` (it has `size`, `has` and `keys`)          |
+| `union`, `intersection`, `difference`, `symmetricDifference` | the same; the result is a new `HashSet` with the same options |
+| `isSubsetOf`, `isSupersetOf`, `isDisjointFrom`               | the same                                                      |
 
 `new HashSet(iterable)` and `HashSet.from(iterable)` take any iterable, strings included
 (`new HashSet('aba')` holds `'a'` and `'b'`), and keep the first of each group of equal values.
@@ -126,6 +128,33 @@ the call that ran it throws `ConcurrentModificationError` once the function retu
 makes no change of its own; the function's changes stay. An error thrown by the function itself
 propagates unchanged.
 
+## Set methods
+
+`union`, `intersection`, `difference`, `symmetricDifference`, `isSubsetOf`, `isSupersetOf` and
+`isDisjointFrom` follow the native `Set` methods step for step: the argument is anything set-like
+(`size`, `has` and `keys`, such as a `Set`, a `Map` or a library set), it is checked the same way,
+and its `size`, `has` and `keys` are called in the same order. They work on every runtime, also
+where `Set` has no such methods. The four that build a set return a **new** `HashSet` with the same
+`key` or `equivalence`; the receiver never changes.
+
+```ts
+const lower = { key: (name: string) => name.toLowerCase() }
+const team = new HashSet(['Ann', 'Bo', 'Cy'], lower)
+team.intersection(new Set(['ann'])) // HashSet(1) {'Ann'}
+team.difference(new Set(['bo'])) // HashSet(2) {'Ann', 'Cy'}
+team.isSupersetOf(new Set(['cy'])) // true
+
+const pair = new HashSet(['A', 'b'], lower)
+pair.intersection(new Set(['a'])) // HashSet(1) {'A'}: the larger receiver's key applies
+pair.intersection(new Set(['a', 'z'])) // HashSet(0) {}: the same size, so the argument's has decides
+```
+
+Equality comes from whichever side the native algorithm consults. When the receiver is the
+larger set, the argument's values are looked up with the receiver's `has`, so its `key` applies;
+otherwise the receiver's members are passed to the argument's `has`. Kept members are always the
+receiver's own (`'Ann'`, not `'ann'`), so the result of `intersection` and `difference` is a subset
+of the receiver.
+
 ## Live iteration
 
 Iteration works exactly as on a native `Set`: members deleted before the loop reaches them are
@@ -163,14 +192,15 @@ JSON.stringify(new HashSet([1, 2])) // '[1,2]' — JSON.stringify(new Set([1, 2]
 
 ## Cost
 
-| Operation                                          | Time                                        |
-| -------------------------------------------------- | ------------------------------------------- |
-| `add`, `has`, `delete`                             | O(1) average, plus one `key` or `hash` call |
-| iteration step, cursor `next` and `remove`         | O(1) (average for `remove`)                 |
-| `removeIf`, `removeAll`, `retainAll`               | O(n + m) average, plus the calls            |
-| `addAll`                                           | O(m) average                                |
-| `clear`                                            | O(1) with `equivalence`; one native `clear` |
-| `toArray`, `copy`, `toString`, `forEach`, `equals` | O(n)                                        |
+| Operation                                                                                                    | Time                                             |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `add`, `has`, `delete`                                                                                       | O(1) average, plus one `key` or `hash` call      |
+| iteration step, cursor `next` and `remove`                                                                   | O(1) (average for `remove`)                      |
+| `removeIf`, `removeAll`, `retainAll`                                                                         | O(n + m) average, plus the calls                 |
+| `addAll`                                                                                                     | O(m) average                                     |
+| `clear`                                                                                                      | O(1) with `equivalence`; one native `clear`      |
+| `toArray`, `copy`, `toString`, `forEach`, `equals`                                                           | O(n)                                             |
+| `union`, `intersection`, `difference`, `symmetricDifference`, `isSubsetOf`, `isSupersetOf`, `isDisjointFrom` | O(n + m) average, plus the calls to the argument |
 
 With no option or with `key`, each operation is one native `Set` or `Map` operation. With an
 `equivalence`, members live in hash buckets whose layout is seeded per set, so it cannot be
